@@ -3,6 +3,7 @@ const path = require('path');
 const Database = require('better-sqlite3');
 
 const db = new Database(path.join(__dirname, 'qa.sqlite'));
+db.pragma('foreign_keys = ON');
 
 db.exec(`
   CREATE TABLE IF NOT EXISTS sessions (
