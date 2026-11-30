@@ -1,0 +1,12 @@
+{
+  "name": "gateway",
+  "version": "0.1.0",
+  "description": "API gateway: serves the UI and forwards /api requests to the services",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "express": "^5.1.0"
+  }
+}

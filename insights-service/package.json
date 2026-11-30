@@ -1,0 +1,12 @@
+{
+  "name": "insights-service",
+  "version": "0.1.0",
+  "description": "Insights service: top questions for the presenter chart",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "express": "^5.1.0"
+  }
+}

@@ -1,7 +1,7 @@
 {
-  "name": "qa-voting",
+  "name": "qa-service",
   "version": "0.1.0",
-  "description": "Q&A Voting App - Software Engineering 2026/27 (unibz)",
+  "description": "Q&A Session service: sessions, questions, votes, presenter actions",
   "main": "server.js",
   "scripts": {
     "start": "node server.js"

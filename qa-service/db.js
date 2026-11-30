@@ -2,7 +2,9 @@
 const path = require('path');
 const Database = require('better-sqlite3');
 
-const db = new Database(path.join(__dirname, 'qa.sqlite'));
+// Each service has its own data: this SQLite file belongs only to the Q&A service.
+// In Docker it lives in a volume (DB_PATH=/data/qa.sqlite), so data survives restarts.
+const db = new Database(process.env.DB_PATH || path.join(__dirname, 'qa.sqlite'));
 db.pragma('foreign_keys = ON');
 
 db.exec(`

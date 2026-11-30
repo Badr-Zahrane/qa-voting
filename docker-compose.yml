@@ -1,0 +1,44 @@
+# Starts the whole application:  docker-compose up --build
+# Then open http://localhost:3000
+#
+# Browser -> gateway -> qa-service / insights-service
+# Service-to-service calls (direct, not through the gateway):
+#   insights-service -> qa-service   (questions and votes for the chart)
+#   qa-service       -> ai-service   (categories and groups)
+services:
+  gateway:
+    build: ./gateway
+    ports:
+      - "3000:3000"
+    environment:
+      QA_SERVICE_URL: http://qa-service:3001
+      INSIGHTS_SERVICE_URL: http://insights-service:3002
+    depends_on:
+      - qa-service
+      - insights-service
+
+  qa-service:
+    build: ./qa-service
+    environment:
+      DB_PATH: /data/qa.sqlite
+      AI_SERVICE_URL: http://ai-service:4000
+    volumes:
+      - qa-data:/data
+    depends_on:
+      - ai-service
+
+  insights-service:
+    build: ./insights-service
+    environment:
+      QA_SERVICE_URL: http://qa-service:3001
+    depends_on:
+      - qa-service
+
+  ai-service:
+    build: ./ai-service
+    environment:
+      # Optional: set it to use a real LLM, otherwise a keyword heuristic is used
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+
+volumes:
+  qa-data:
