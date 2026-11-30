@@ -5,6 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Presenter - Q&amp;A Voting</title>
   <link rel="stylesheet" href="style.css">
+  <!-- Libreria Chart.js per #17 Top questions chart -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 </head>
 <body>
   <main>
@@ -19,6 +21,14 @@
       <p id="session-status"></p>
       <!-- #11 Close session -->
       <button id="close-btn" class="danger">Close session</button>
+    </section>
+
+    <!-- #17 Top questions chart -->
+    <section id="chart-section" hidden>
+      <h2>Top questions</h2>
+      <div style="position: relative; height: 240px; width: 100%;">
+        <canvas id="top-questions-chart"></canvas>
+      </div>
     </section>
 
     <!-- #9 Mark as answered, #10 Delete question -->
