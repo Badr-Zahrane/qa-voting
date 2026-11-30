@@ -18,6 +18,13 @@ db.exec(`
     votes      INTEGER NOT NULL DEFAULT 0,
     created_at TEXT DEFAULT CURRENT_TIMESTAMP
   );
+
+  CREATE TABLE IF NOT EXISTS votes (
+    question_id INTEGER NOT NULL REFERENCES questions(id) ON DELETE CASCADE,
+    voter_id    TEXT NOT NULL,
+    created_at  TEXT DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (question_id, voter_id)
+  );
 `);
 
 // Columns added in Sprint 2 (#9 answered, #11 closed, presenter key).
