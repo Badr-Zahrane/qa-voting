@@ -6,43 +6,76 @@
 
 
 
-//parte mia (stefano)-------------------------------------------
-const questionsList = document.getElementById('questions-list');
-const questionForm = document.getElementById('question-form');
-const questionInput = document.getElementById('question-input');
+// Genera o recupera l'ID univoco del partecipante (#8 One vote per user)
+function getVoterId() {
+  let id = localStorage.getItem('qa_voter_id');
+  if (!id) {
+    id = (typeof crypto !== 'undefined' && crypto.randomUUID)
+      ? crypto.randomUUID()
+      : 'voter-' + Date.now() + '-' + Math.random().toString(36).slice(2);
+    localStorage.setItem('qa_voter_id', id);
+  }
+  return id;
+}
 
-// Funzione di supporto per evitare attacchi XSS
-function escapeHtml(str) {
-  const div = document.createElement('div');
-  div.textContent = str;
-  return div.innerHTML;
+// Gestisce la memoria locale degli ID votati per aggiornare lo stato grafico del pulsante
+function getVotedSet() {
+  try {
+    return new Set(JSON.parse(localStorage.getItem('qa_voted_questions') || '[]'));
+  } catch {
+    return new Set();
+  }
+}
+
+function saveVotedSet(set) {
+  localStorage.setItem('qa_voted_questions', JSON.stringify([...set]));
 }
 
 // -------------------------------------------------------------
-// Story #5: Logica di Upvote (Stefano)
+// Story #5, #7 & #8: Toggle Upvote / Remove Upvote
 // -------------------------------------------------------------
-async function handleUpvote(questionId, voteCountEl, buttonEl) {
+async function handleToggleVote(questionId, voteCountEl, buttonEl) {
+  const voterId = getVoterId();
+  const votedSet = getVotedSet();
+  const alreadyVoted = votedSet.has(questionId);
+
   try {
-    buttonEl.disabled = true; // Previene doppi click rapidi
+    buttonEl.disabled = true;
 
     const res = await fetch(`/api/questions/${questionId}/upvote`, {
-      method: 'POST'
+      method: alreadyVoted ? 'DELETE' : 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-Voter-Id': voterId
+      }
     });
 
     if (!res.ok) {
-      throw new Error('Failed to upvote question');
+      // Se il server dice 409 (già votato), allineiamo lo stato locale
+      if (res.status === 409) {
+        votedSet.add(questionId);
+        saveVotedSet(votedSet);
+        await loadQuestions();
+        return;
+      }
+      throw new Error('Failed to update vote');
     }
 
     const data = await res.json();
-    
-    // Aggiorna il numero mostrato nel badge del voto
-    voteCountEl.textContent = data.votes;
 
-    // Story #6: Ricarica la lista per riflettere il riordinamento per voti
+    // Aggiorna la lista locale dei voti dell'utente
+    if (alreadyVoted) {
+      votedSet.delete(questionId);
+    } else {
+      votedSet.add(questionId);
+    }
+    saveVotedSet(votedSet);
+
+    voteCountEl.textContent = data.votes;
     await loadQuestions();
   } catch (err) {
-    console.error('Error upvoting:', err);
-    alert('Errore durante il voto. Riprova.');
+    console.error('Error toggling vote:', err);
+    alert('Errore durante l\'aggiornamento del voto. Riprova.');
   } finally {
     buttonEl.disabled = false;
   }
@@ -68,9 +101,12 @@ async function loadQuestions() {
       return;
     }
 
+    const votedSet = getVotedSet();
+
     questions.forEach((q) => {
+      const isVoted = votedSet.has(q.id);
       const li = document.createElement('li');
-      li.className = q.answered ? 'question-item answered' : 'question-item'; // #9
+      li.className = q.answered ? 'question-item answered' : 'question-item';
 
       li.innerHTML = `
         <div class="question-body">
@@ -82,18 +118,17 @@ async function loadQuestions() {
           </div>
         </div>
         <div class="question-actions">
-          <button class="upvote-btn" data-id="${q.id}">
+          <button class="upvote-btn ${isVoted ? 'voted' : ''}" data-id="${q.id}" title="${isVoted ? 'Remove upvote' : 'Upvote'}">
             ▲ <span class="vote-count">${q.votes}</span>
           </button>
         </div>
       `;
 
-      // Event listener per il pulsante upvote di Stefano
       const upvoteBtn = li.querySelector('.upvote-btn');
       const voteCountSpan = li.querySelector('.vote-count');
 
       upvoteBtn.addEventListener('click', () => {
-        handleUpvote(q.id, voteCountSpan, upvoteBtn);
+        handleToggleVote(q.id, voteCountSpan, upvoteBtn);
       });
 
       questionsList.appendChild(li);
