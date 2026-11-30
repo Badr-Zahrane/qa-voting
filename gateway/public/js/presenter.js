@@ -38,14 +38,20 @@ function showClosed() {
   closeBtn.hidden = true;
 }
 
-// #17 Top questions chart: mostra le 5 domande più votate (con almeno 1 voto)
-function renderTopQuestionsChart(questions) {
-  if (!chartCanvas || !window.Chart) return;
+// #17 Top questions chart: the top 5 questions (at least 1 vote) come from the
+// Insights service (GET /api/insights/:code/top, through the gateway)
+async function loadTopQuestions() {
+  try {
+    const res = await fetch(`/api/insights/${encodeURIComponent(CODE)}/top?limit=5`);
+    if (!res.ok) return;
+    renderTopQuestionsChart(await res.json());
+  } catch (err) {
+    console.error('Insights not available:', err);
+  }
+}
 
-  const top = [...questions]
-    .filter((q) => q.votes > 0)
-    .sort((a, b) => b.votes - a.votes)
-    .slice(0, 5);
+function renderTopQuestionsChart(top) {
+  if (!chartCanvas || !window.Chart) return;
 
   if (top.length === 0) {
     chartSection.hidden = true;
@@ -111,7 +117,7 @@ async function loadQuestions() {
   if (!res.ok) return;
   const questions = await res.json();
 
-  renderTopQuestionsChart(questions);
+  loadTopQuestions();
 
   listEl.innerHTML = '';
   if (questions.length === 0) {
