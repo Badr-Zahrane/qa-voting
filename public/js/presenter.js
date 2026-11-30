@@ -1,4 +1,5 @@
 // Presenter page - #9 Mark as answered, #10 Delete question, #11 Close session (Badr)
+// #17 Top questions chart
 // URL: presenter.html?code=AB12&key=<presenter key>
 const params = new URLSearchParams(window.location.search);
 const CODE = (params.get('code') || '').toUpperCase();
@@ -8,6 +9,9 @@ const listEl = document.getElementById('questions-list');
 const errorEl = document.getElementById('presenter-error');
 const statusEl = document.getElementById('session-status');
 const closeBtn = document.getElementById('close-btn');
+const chartSection = document.getElementById('chart-section');
+const chartCanvas = document.getElementById('top-questions-chart');
+let topQuestionsChart = null;
 
 document.getElementById('session-code').textContent = CODE;
 const participantUrl = `${window.location.origin}/session.html?code=${CODE}`;
@@ -34,6 +38,64 @@ function showClosed() {
   closeBtn.hidden = true;
 }
 
+// #17 Top questions chart: mostra le 5 domande più votate (con almeno 1 voto)
+function renderTopQuestionsChart(questions) {
+  if (!chartCanvas || !window.Chart) return;
+
+  const top = [...questions]
+    .filter((q) => q.votes > 0)
+    .sort((a, b) => b.votes - a.votes)
+    .slice(0, 5);
+
+  if (top.length === 0) {
+    chartSection.hidden = true;
+    return;
+  }
+
+  chartSection.hidden = false;
+
+  const labels = top.map((q) => (q.text.length > 40 ? q.text.slice(0, 40) + '…' : q.text));
+  const data = top.map((q) => q.votes);
+
+  if (topQuestionsChart) {
+    topQuestionsChart.data.labels = labels;
+    topQuestionsChart.data.datasets[0].data = data;
+    topQuestionsChart.update();
+    return;
+  }
+
+  topQuestionsChart = new Chart(chartCanvas, {
+    type: 'bar',
+    data: {
+      labels,
+      datasets: [
+        {
+          label: 'Upvotes',
+          data,
+          backgroundColor: 'rgba(37, 99, 235, 0.75)',
+          borderColor: 'rgb(37, 99, 235)',
+          borderWidth: 1,
+          borderRadius: 4,
+        },
+      ],
+    },
+    options: {
+      indexAxis: 'y',
+      responsive: true,
+      maintainAspectRatio: false,
+      scales: {
+        x: {
+          beginAtZero: true,
+          ticks: { stepSize: 1, precision: 0 },
+        },
+      },
+      plugins: {
+        legend: { display: false },
+      },
+    },
+  });
+}
+
 async function loadSession() {
   const res = await fetch(`/api/sessions/${encodeURIComponent(CODE)}`);
   if (!res.ok) {
@@ -48,6 +110,8 @@ async function loadQuestions() {
   const res = await fetch(`/api/sessions/${encodeURIComponent(CODE)}/questions`);
   if (!res.ok) return;
   const questions = await res.json();
+
+  renderTopQuestionsChart(questions);
 
   listEl.innerHTML = '';
   if (questions.length === 0) {
