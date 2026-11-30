@@ -65,17 +65,23 @@ router.delete('/:id/upvote', (req, res) => {
     return res.status(404).json({ error: 'Question not found' });
   }
 
-  // Rimuove il record dalla tabella votes
-  const deleteResult = db
-    .prepare('DELETE FROM votes WHERE question_id = ? AND voter_id = ?')
-    .run(questionId, voterId);
+  // Transazione atomica: rimuove il voto e decrementa il contatore insieme
+  const removeVote = db.transaction(() => {
+    const deleteResult = db
+      .prepare('DELETE FROM votes WHERE question_id = ? AND voter_id = ?')
+      .run(questionId, voterId);
 
-  if (deleteResult.changes === 0) {
+    if (deleteResult.changes === 0) {
+      return false;
+    }
+
+    db.prepare('UPDATE questions SET votes = MAX(0, votes - 1) WHERE id = ?').run(questionId);
+    return true;
+  });
+
+  if (!removeVote()) {
     return res.status(404).json({ error: 'Vote not found for this user', votes: question.votes });
   }
-
-  // Decrementa il contatore evitando numeri negativi
-  db.prepare('UPDATE questions SET votes = MAX(0, votes - 1) WHERE id = ?').run(questionId);
 
   const updated = db.prepare('SELECT id, votes FROM questions WHERE id = ?').get(questionId);
   res.json({ id: updated.id, votes: updated.votes, voted: false });
