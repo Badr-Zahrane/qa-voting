@@ -1,10 +1,18 @@
 // Questions logic - #3 Submit question, #4 See all questions (Zaighum)
-// #5 Upvote and #6 Sort by votes (Stefano) are added to the list rendering here.
+// #5 Upvote and #6 Sort by votes (Stefano)
+// #7 Remove upvote and #8 One vote per user
 // The current session code is in SESSION_CODE (from session.js).
-// Riferimenti agli elementi del DOM (adatta gli ID se differiscono nell'HTML)
 
+const questionsList = document.getElementById('questions-list');
+const questionForm = document.getElementById('question-form');
+const questionInput = document.getElementById('question-input');
 
-
+// Funzione di supporto per evitare attacchi XSS
+function escapeHtml(str) {
+  const div = document.createElement('div');
+  div.textContent = str;
+  return div.innerHTML;
+}
 
 // Genera o recupera l'ID univoco del partecipante (#8 One vote per user)
 function getVoterId() {
@@ -167,6 +175,4 @@ if (questionForm) {
 // Caricamento iniziale all'avvio della pagina
 if (SESSION_CODE) {
   loadQuestions();
-}// Questions logic - #3 Submit question, #4 See all questions (Zaighum)
-// #5 Upvote and #6 Sort by votes (Stefano) are added to the list rendering here.
-// The current session code is in SESSION_CODE (from session.js).
+}
