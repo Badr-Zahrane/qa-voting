@@ -1,4 +1,5 @@
-// Presenter actions - #9 Mark as answered, #10 Delete question, #11 Close session (Badr)
+// Presenter actions - #9 Mark as answered, #10 Delete question, #11 Close session,
+// #18 Export questions to CSV (Badr)
 // Only the presenter can do these: every request must send the secret presenter key
 // (header "X-Presenter-Key") that was returned when the session was created.
 const express = require('express');
@@ -62,6 +63,36 @@ router.delete('/:code/questions/:id', (req, res) => {
     return res.status(404).json({ error: 'Question not found' });
   }
   res.status(204).end();
+});
+
+// #18: GET /api/sessions/:code/export.csv -> all questions of the session as a CSV file
+function csvCell(value) {
+  let text = value === null || value === undefined ? '' : String(value);
+  // Excel would run a cell that starts with = + - @ as a formula: prefix it with '
+  if (/^[=+\-@]/.test(text)) text = "'" + text;
+  return `"${text.replace(/"/g, '""')}"`;
+}
+
+router.get('/:code/export.csv', (req, res) => {
+  const session = presenterSession(req, res);
+  if (!session) return;
+
+  const questions = db
+    .prepare(
+      `SELECT id, text, votes, answered, category, created_at
+       FROM questions WHERE session_id = ?
+       ORDER BY votes DESC, created_at ASC, id ASC`
+    )
+    .all(session.id);
+
+  const header = ['id', 'question', 'votes', 'answered', 'category', 'created_at'];
+  const rows = questions.map((q) =>
+    [q.id, q.text, q.votes, q.answered ? 'yes' : 'no', q.category, q.created_at].map(csvCell).join(',')
+  );
+
+  res.set('Content-Type', 'text/csv; charset=utf-8');
+  res.set('Content-Disposition', `attachment; filename="questions-${session.code}.csv"`);
+  res.send('\uFEFF' + [header.join(','), ...rows].join('\r\n') + '\r\n'); // BOM so Excel reads UTF-8
 });
 
 module.exports = router;

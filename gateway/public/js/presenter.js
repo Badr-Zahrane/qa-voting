@@ -174,6 +174,26 @@ closeBtn.addEventListener('click', async () => {
   }
 });
 
+// #18 Export questions to CSV: the request needs the presenter key in a header,
+// so the file is downloaded with fetch and saved through a temporary link
+document.getElementById('export-btn').addEventListener('click', async () => {
+  const res = await presenterFetch(`/api/sessions/${encodeURIComponent(CODE)}/export.csv`);
+  if (!res.ok) {
+    errorEl.textContent = res.status === 403
+      ? 'Only the presenter can do this (wrong link).'
+      : 'Export failed, please try again.';
+    return;
+  }
+  const url = URL.createObjectURL(await res.blob());
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = `questions-${CODE}.csv`;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  URL.revokeObjectURL(url);
+});
+
 loadSession();
 loadQuestions();
 setInterval(loadQuestions, 5000); // refresh every 5 seconds to see new questions and votes

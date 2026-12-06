@@ -136,3 +136,37 @@ button.secondary { background: #e5e7eb; color: #222; }
 button.secondary:hover { background: #d1d5db; }
 button.danger { background: #c62828; }
 button.danger:hover { background: #a61f1f; }
+
+/* #18 Export CSV button next to the title */
+.section-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.section-header h2 { margin: 0; }
+
+/* #19 Mobile-friendly UI: small screens (phones) */
+@media (max-width: 480px) {
+  main { padding: 12px 10px; }
+  h1 { font-size: 1.5rem; }
+  section { padding: 12px; }
+  .code { font-size: 1.6rem; letter-spacing: 3px; }
+
+  /* the form goes on two lines: full-width input, then the button */
+  #question-form { flex-direction: column; }
+  #question-form button { width: 100%; }
+
+  /* bigger buttons, easier to tap with a finger */
+  button { padding: 10px 14px; min-height: 44px; }
+  input[type="text"] { font-size: 16px; } /* 16px stops iPhone from zooming in */
+
+  /* presenter: the actions go under the question text */
+  .question-item { flex-wrap: wrap; }
+  .presenter-actions { width: 100%; justify-content: flex-end; }
+  .votes-badge { min-width: 36px; }
+
+  /* long links (participant link) wrap instead of overflowing */
+  a { overflow-wrap: anywhere; }
+}
