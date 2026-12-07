@@ -173,6 +173,9 @@ if (questionForm) {
 }
 
 // Caricamento iniziale all'avvio della pagina
+// #12 Live updates (Badr): the list reloads every 5 seconds, so new questions,
+// votes and answered questions appear without refreshing the page
 if (SESSION_CODE) {
   loadQuestions();
+  setInterval(loadQuestions, 5000);
 }
