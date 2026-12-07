@@ -1,4 +1,5 @@
-// Stories #1 (Create session) and #2 (Join session with code) - Badr
+// Stories #1 (Create session), #2 (Join session with code) - Badr
+// Story #16 (Session history)
 const express = require('express');
 const crypto = require('crypto');
 const db = require('../db');
@@ -28,6 +29,48 @@ router.post('/', (req, res) => {
     .prepare('INSERT INTO sessions (code, presenter_key) VALUES (?, ?)')
     .run(code, presenterKey);
   res.status(201).json({ id: result.lastInsertRowid, code, presenterKey });
+});
+
+// #16: POST /api/sessions/history -> validate presenter sessions and return their details + question count
+// Body: { "sessions": [{ "code": "AB12", "presenterKey": "..." }] }
+router.post('/history', (req, res) => {
+  const items = Array.isArray(req.body?.sessions) ? req.body.sessions : [];
+  if (items.length === 0) {
+    return res.json([]);
+  }
+
+  const stmt = db.prepare(`
+    SELECT s.id, s.code, s.closed, s.created_at, COUNT(q.id) AS question_count
+    FROM sessions s
+    LEFT JOIN questions q ON q.session_id = s.id
+    WHERE s.code = ? AND s.presenter_key = ?
+    GROUP BY s.id
+  `);
+
+  const validSessions = [];
+  const seen = new Set();
+
+  for (const item of items) {
+    const code = typeof item?.code === 'string' ? item.code.trim().toUpperCase() : '';
+    const key = typeof item?.presenterKey === 'string' ? item.presenterKey.trim() : '';
+    if (!code || !key || seen.has(code)) continue;
+    seen.add(code);
+
+    const row = stmt.get(code, key);
+    if (row) {
+      validSessions.push({
+        code: row.code,
+        presenterKey: key,
+        closed: Boolean(row.closed),
+        createdAt: row.created_at,
+        questionCount: row.question_count,
+      });
+    }
+  }
+
+  // Ordina dalla più recente alla più vecchia
+  validSessions.sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1));
+  res.json(validSessions);
 });
 
 // #2: GET /api/sessions/:code -> return the session, or 404 if the code doesn't exist
