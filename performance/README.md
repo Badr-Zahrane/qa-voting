@@ -31,8 +31,9 @@ Our app has two types of users. Each one is a sequence of HTTP calls to the gate
 | Upvote a question | `POST /api/questions/7/upvote` (header `X-Voter-Id`) |
 
 In [`locustfile.py`](locustfile.py) these are the classes `Presenter` and `Participant`.
-There is about **1 presenter every 20 participants**, and the participants join the sessions
-created by the presenters, like a real lecture hall. The `@task(n)` weights reflect how often
+There is about **1 presenter every 20 participants** (`weight = 1` vs `weight = 20`: with 1500 users
+Locust starts ~71 presenters and ~1429 participants), and the participants join the sessions
+created by the presenters, like a real lecture hall with one lecturer and many students. The `@task(n)` weights reflect how often
 each action happens (seeing the questions is by far the most frequent call).
 
 ## 2. How to run it
@@ -67,11 +68,11 @@ Machine: Linux, 2 vCPU, the services and Locust run on the same machine.
 |---|---|---|---|---|---|---|
 | 300 | 5 ms | 32 ms | 49 ms | 142 ms | 143 | 0 % |
 | 600 | 7 ms | 38 ms | 58 ms | 105 ms | 250 | 0 % |
-| 1500 (before the changes) | 100 ms | **600 ms** | **1100 ms** | 3077 ms | 603 | 0 % |
-| 1500 (after the changes) | 34 ms | **240 ms** | **410 ms** | 674 ms | 640 | 0.002 % (1 request) |
+| 1500 (before the database changes, see section 4) | 100 ms | **600 ms** | **1100 ms** | 3077 ms | 603 | 0 % |
+| 1500 (after the database changes) | 34 ms | **240 ms** | **410 ms** | 674 ms | 640 | 0.002 % (1 request) |
 
 * Up to **~600 users** the app is fast: 95 % of the requests are answered in less than 40 ms.
-* At **1500 users** (before the changes) it became slow: 1 request in 20 took more than 0.6 s,
+* At **1500 users** (before the database changes of section 4) it became slow: 1 request in 20 took more than 0.6 s,
   1 in 100 more than 1 s, and the requests per second no longer grew with the users → the
   server was **saturated**. The slowest calls were the ones that read the questions list
   (`GET …/questions`, `GET /api/insights/…/top`, `export.csv`) and the writes
@@ -104,9 +105,3 @@ SQLite database of the Q&A service.
 | 95th percentile | 600 ms | 240 ms | 2.5× faster |
 | 99th percentile | 1100 ms | 410 ms | 2.7× faster |
 | Slowest request | 3077 ms | 674 ms | 4.5× faster |
-
-### Possible next steps (not needed for our use case)
-
-* The list of questions grows during a session and is downloaded again every 5 seconds by every
-  participant: sending only the new questions (or using WebSockets) would reduce the traffic.
-* Run more than one `qa-service` container behind the gateway (needs a shared database).
