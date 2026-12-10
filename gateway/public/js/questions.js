@@ -1,17 +1,48 @@
 // Questions logic - #3 Submit question, #4 See all questions (Zaighum)
 // #5 Upvote and #6 Sort by votes (Stefano)
 // #7 Remove upvote and #8 One vote per user
+// #14 Anonymous questions
 // The current session code is in SESSION_CODE (from session.js).
 
 const questionsList = document.getElementById('questions-list');
 const questionForm = document.getElementById('question-form');
 const questionInput = document.getElementById('question-input');
+const authorInput = document.getElementById('author-input');
+const anonymousCheckbox = document.getElementById('anonymous-checkbox');
 
 // Funzione di supporto per evitare attacchi XSS
 function escapeHtml(str) {
   const div = document.createElement('div');
   div.textContent = str;
   return div.innerHTML;
+}
+
+// #14 Gestione UX campo nome / anonimo
+if (authorInput && anonymousCheckbox) {
+  const savedName = localStorage.getItem('qa_participant_name') || '';
+  if (savedName) {
+    authorInput.value = savedName;
+  }
+
+  // Se l'utente scrive un nome, deseleziona automaticamente "Ask anonymously"
+  authorInput.addEventListener('input', () => {
+    if (authorInput.value.trim().length > 0) {
+      anonymousCheckbox.checked = false;
+    } else {
+      anonymousCheckbox.checked = true;
+    }
+  });
+
+  // Se l'utente seleziona "Ask anonymously", disabilita visivamente il campo nome
+  anonymousCheckbox.addEventListener('change', () => {
+    authorInput.disabled = anonymousCheckbox.checked;
+    if (!anonymousCheckbox.checked) {
+      authorInput.focus();
+    }
+  });
+
+  // Stato iniziale
+  authorInput.disabled = anonymousCheckbox.checked;
 }
 
 // Genera o recupera l'ID univoco del partecipante (#8 One vote per user)
@@ -59,7 +90,6 @@ async function handleToggleVote(questionId, voteCountEl, buttonEl) {
     });
 
     if (!res.ok) {
-      // Se il server dice 409 (già votato), allineiamo lo stato locale
       if (res.status === 409) {
         votedSet.add(questionId);
         saveVotedSet(votedSet);
@@ -71,7 +101,6 @@ async function handleToggleVote(questionId, voteCountEl, buttonEl) {
 
     const data = await res.json();
 
-    // Aggiorna la lista locale dei voti dell'utente
     if (alreadyVoted) {
       votedSet.delete(questionId);
     } else {
@@ -90,7 +119,7 @@ async function handleToggleVote(questionId, voteCountEl, buttonEl) {
 }
 
 // -------------------------------------------------------------
-// Story #4 & #6: Rendering della lista ordinata (Zaighum + Stefano)
+// Story #4, #6 & #14: Rendering della lista ordinata
 // -------------------------------------------------------------
 async function loadQuestions() {
   if (!SESSION_CODE) return;
@@ -115,12 +144,14 @@ async function loadQuestions() {
       const isVoted = votedSet.has(q.id);
       const li = document.createElement('li');
       li.className = q.answered ? 'question-item answered' : 'question-item';
+      const authorLabel = q.author ? escapeHtml(q.author) : 'Anonymous';
 
       li.innerHTML = `
         <div class="question-body">
           <p class="question-text">${escapeHtml(q.text)}${q.answered ? ' <span class="answered-badge">✓ Answered</span>' : ''}</p>
           <div class="question-meta">
-            <small class="question-date">${new Date(q.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</small>
+            <small class="question-author"><strong>${authorLabel}</strong></small>
+            <small class="question-date"> · ${new Date(q.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</small>
             ${q.category ? `<span class="question-tag">${escapeHtml(q.category)}</span>` : ''}
             ${q.group_id ? `<span class="question-tag question-group">Group ${q.group_id}</span>` : ''}
           </div>
@@ -147,7 +178,7 @@ async function loadQuestions() {
 }
 
 // -------------------------------------------------------------
-// Story #3: Inserimento nuova domanda (Zaighum)
+// Story #3 & #14: Inserimento nuova domanda (anonima o con nome)
 // -------------------------------------------------------------
 if (questionForm) {
   questionForm.addEventListener('submit', async (e) => {
@@ -155,11 +186,18 @@ if (questionForm) {
     const text = questionInput.value.trim();
     if (!text) return;
 
+    const anonymous = anonymousCheckbox ? anonymousCheckbox.checked : true;
+    const author = !anonymous && authorInput ? authorInput.value.trim() : '';
+
+    if (!anonymous && author) {
+      localStorage.setItem('qa_participant_name', author);
+    }
+
     try {
       const res = await fetch(`/api/sessions/${encodeURIComponent(SESSION_CODE)}/questions`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ text })
+        body: JSON.stringify({ text, author, anonymous })
       });
 
       if (res.ok) {

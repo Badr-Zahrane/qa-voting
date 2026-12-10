@@ -43,5 +43,6 @@ addColumn('sessions', 'closed', 'INTEGER NOT NULL DEFAULT 0');
 addColumn('questions', 'answered', 'INTEGER NOT NULL DEFAULT 0');
 addColumn('questions', 'category', 'TEXT');    // #21 topic assigned by the AI
 addColumn('questions', 'group_id', 'INTEGER'); // #20 group of similar questions (per session)
+addColumn('questions', 'author', 'TEXT');      // #14 optional author name (null = Anonymous)
 
 module.exports = db;

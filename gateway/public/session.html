@@ -12,12 +12,19 @@
     <h1>Session <span id="session-code"></span></h1>
     <p id="session-error" class="error"></p>
 
-    <!-- #3 Submit question (Zaighum) -->
+    <!-- #3 Submit question (Zaighum) + #14 Anonymous questions -->
     <section id="question-form-section">
       <h2>Ask a question</h2>
       <form id="question-form">
         <input type="text" id="question-input" placeholder="Type your question..." maxlength="500" required>
-        <button type="submit">Send</button>
+        <div style="display: flex; gap: 0.75rem; align-items: center; margin-top: 0.5rem; flex-wrap: wrap;">
+          <input type="text" id="author-input" placeholder="Your name (optional)" maxlength="50" style="flex: 1; min-width: 160px;">
+          <label style="display: flex; align-items: center; gap: 0.35rem; cursor: pointer; font-size: 0.9rem;">
+            <input type="checkbox" id="anonymous-checkbox" checked>
+            Ask anonymously
+          </label>
+          <button type="submit">Send</button>
+        </div>
       </form>
     </section>
 
