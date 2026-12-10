@@ -19,6 +19,8 @@ Then open http://localhost:3000
 
 Architecture and bounded contexts: [documentation/concept-map.md](documentation/concept-map.md)
 
+Performance testing with Locust (Checkpoint 5): [performance/README.md](performance/README.md)
+
 <details><summary>Run without Docker</summary>
 
 Run `npm install` and then `npm start` in each of the four folders (four terminals). Start `ai-service` and `qa-service` first.

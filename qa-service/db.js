@@ -7,6 +7,11 @@ const Database = require('better-sqlite3');
 const db = new Database(process.env.DB_PATH || path.join(__dirname, 'qa.sqlite'));
 db.pragma('foreign_keys = ON');
 
+// Checkpoint 5 (performance): WAL mode lets reads run while a write is in progress
+// and makes each write cheaper (fewer disk syncs). Found with the Locust load test.
+db.pragma('journal_mode = WAL');
+db.pragma('synchronous = NORMAL');
+
 db.exec(`
   CREATE TABLE IF NOT EXISTS sessions (
     id         INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -44,5 +49,10 @@ addColumn('questions', 'answered', 'INTEGER NOT NULL DEFAULT 0');
 addColumn('questions', 'category', 'TEXT');    // #21 topic assigned by the AI
 addColumn('questions', 'group_id', 'INTEGER'); // #20 group of similar questions (per session)
 addColumn('questions', 'author', 'TEXT');      // #14 optional author name (null = Anonymous)
+
+// Checkpoint 5 (performance): almost every request looks up the questions of ONE
+// session. Without an index SQLite reads the whole questions table every time,
+// so the app got slower the more questions existed (in all sessions).
+db.exec('CREATE INDEX IF NOT EXISTS idx_questions_session ON questions(session_id)');
 
 module.exports = db;
