@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Presenter - Q&amp;A Voting</title>
   <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="qr.css">
   <!-- Libreria Chart.js per #17 Top questions chart -->
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 </head>
@@ -21,6 +22,18 @@
       <p id="session-status"></p>
       <!-- #11 Close session -->
       <button id="close-btn" class="danger">Close session</button>
+    </section>
+
+    <!-- #13 Join via QR code (Zaighum) -->
+    <section id="qr-section">
+      <details>
+        <summary>&#128241; Join via QR code</summary>
+        <div id="qr-code" class="qr-code"></div>
+        <p id="qr-link" class="qr-link"></p>
+        <label for="qr-base">Address phones can open</label>
+        <input type="text" id="qr-base" autocomplete="off" spellcheck="false">
+        <p id="qr-hint" class="qr-hint"></p>
+      </details>
     </section>
 
     <!-- #17 Top questions chart -->
@@ -42,6 +55,9 @@
     </section>
   </main>
 
+  <script src="js/auth.js"></script>
   <script src="js/presenter.js"></script>
+  <script src="js/vendor/qrcode.js"></script>
+  <script src="js/qr.js"></script>
 </body>
 </html>

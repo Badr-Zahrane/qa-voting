@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Q&amp;A Voting</title>
   <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="login.css">
 </head>
 <body>
   <main>
@@ -13,6 +14,9 @@
     <!-- #1 Create session (presenter) -->
     <section id="create-section">
       <h2>I'm the presenter</h2>
+      <!-- #15 Presenter login (optional): log in to find your sessions on any device (Zaighum) -->
+      <p id="login-prompt" class="hint" hidden>Optional: <a href="login.html">presenter login</a> to find your sessions on any device.</p>
+      <p id="presenter-bar" hidden>Logged in as <strong id="presenter-name"></strong> <button type="button" id="logout-btn" class="link-btn">Log out</button></p>
       <button id="create-btn">Create session</button>
       <div id="create-result" hidden>
         <p>Share this code with your audience:</p>
@@ -39,6 +43,8 @@
     </section>
   </main>
 
+  <script src="js/auth.js"></script>
   <script src="js/home.js"></script>
+  <script src="js/presenter-bar.js"></script>
 </body>
 </html>

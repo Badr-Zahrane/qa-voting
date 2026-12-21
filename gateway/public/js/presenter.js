@@ -19,12 +19,21 @@ const participantLink = document.getElementById('participant-link');
 participantLink.href = participantUrl;
 participantLink.textContent = participantUrl;
 
-// Every presenter request sends the secret key
+// Every presenter request sends the secret key (and the login token, if logged in: #15)
 function presenterFetch(url, options = {}) {
   return fetch(url, {
     ...options,
-    headers: { 'Content-Type': 'application/json', 'X-Presenter-Key': KEY },
+    headers: { 'Content-Type': 'application/json', 'X-Presenter-Key': KEY, ...authHeaders() },
   });
+}
+
+// #15: a session of a logged-in presenter can be managed only by that presenter
+function showAccessError(res) {
+  if (res.status === 401) {
+    errorEl.innerHTML = 'This session belongs to a presenter account. <a href="login.html">Log in</a> to manage it.';
+  } else {
+    errorEl.textContent = 'Only the presenter can do this (wrong link or wrong account).';
+  }
 }
 
 function escapeHtml(str) {
@@ -144,7 +153,7 @@ async function loadQuestions() {
         `/api/sessions/${encodeURIComponent(CODE)}/questions/${q.id}/answered`,
         { method: 'PATCH', body: JSON.stringify({ answered: !q.answered }) }
       );
-      if (res.status === 403) errorEl.textContent = 'Only the presenter can do this (wrong link).';
+      if (res.status === 401 || res.status === 403) showAccessError(res);
       loadQuestions();
     });
 
@@ -155,7 +164,7 @@ async function loadQuestions() {
         `/api/sessions/${encodeURIComponent(CODE)}/questions/${q.id}`,
         { method: 'DELETE' }
       );
-      if (res.status === 403) errorEl.textContent = 'Only the presenter can do this (wrong link).';
+      if (res.status === 401 || res.status === 403) showAccessError(res);
       loadQuestions();
     });
 
@@ -169,8 +178,8 @@ closeBtn.addEventListener('click', async () => {
   const res = await presenterFetch(`/api/sessions/${encodeURIComponent(CODE)}/close`, { method: 'POST' });
   if (res.ok) {
     showClosed();
-  } else if (res.status === 403) {
-    errorEl.textContent = 'Only the presenter can do this (wrong link).';
+  } else if (res.status === 401 || res.status === 403) {
+    showAccessError(res);
   }
 });
 
@@ -179,9 +188,8 @@ closeBtn.addEventListener('click', async () => {
 document.getElementById('export-btn').addEventListener('click', async () => {
   const res = await presenterFetch(`/api/sessions/${encodeURIComponent(CODE)}/export.csv`);
   if (!res.ok) {
-    errorEl.textContent = res.status === 403
-      ? 'Only the presenter can do this (wrong link).'
-      : 'Export failed, please try again.';
+    if (res.status === 401 || res.status === 403) showAccessError(res);
+    else errorEl.textContent = 'Export failed, please try again.';
     return;
   }
   const url = URL.createObjectURL(await res.blob());
