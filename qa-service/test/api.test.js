@@ -28,9 +28,19 @@ before(async () => {
   throw new Error('qa-service did not start');
 });
 
-after(() => {
-  server.kill();
-  fs.rmSync(tmpDir, { recursive: true, force: true });
+after(async () => {
+  // Wait until the service has really stopped: on Windows the database files stay
+  // locked until then and deleting the temporary folder would fail (EPERM).
+  if (server.exitCode === null && server.signalCode === null) {
+    const stopped = new Promise((resolve) => server.once('exit', resolve));
+    server.kill();
+    await stopped;
+  }
+  try {
+    fs.rmSync(tmpDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+  } catch {
+    // a temporary folder that cannot be removed must not make the tests fail
+  }
 });
 
 const json = (body) => ({ method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
