@@ -7,8 +7,9 @@ const Database = require('better-sqlite3');
 const db = new Database(process.env.DB_PATH || path.join(__dirname, 'qa.sqlite'));
 db.pragma('foreign_keys = ON');
 
-// Checkpoint 5 (performance): WAL mode lets reads run while a write is in progress
-// and makes each write cheaper (fewer disk syncs). Found with the Locust load test.
+// Checkpoint 5 (performance): this service does one database operation at a time, so
+// every write makes the other requests wait. WAL mode makes each write much shorter
+// (it is appended to a log file, fewer disk syncs). Found with the Locust load test.
 db.pragma('journal_mode = WAL');
 db.pragma('synchronous = NORMAL');
 

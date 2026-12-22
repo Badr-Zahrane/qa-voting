@@ -31,8 +31,8 @@ Our app has two types of users. Each one is a sequence of HTTP calls to the gate
 | Upvote a question | `POST /api/questions/7/upvote` (header `X-Voter-Id`) |
 
 In [`locustfile.py`](locustfile.py) these are the classes `Presenter` and `Participant`.
-There is about **1 presenter every 20 participants** (`weight = 1` vs `weight = 20`: with 1500 users
-Locust starts ~71 presenters and ~1429 participants), and the participants join the sessions
+There is about **1 presenter every 20 participants** (`weight = 1` vs `weight = 20`: with 600 users
+Locust starts ~29 presenters and ~571 participants), and the participants join the sessions
 created by the presenters, like a real lecture hall with one lecturer and many students. The `@task(n)` weights reflect how often
 each action happens (seeing the questions is by far the most frequent call).
 
@@ -53,38 +53,39 @@ locust -f locustfile.py --host http://localhost:3000
 
 Then open http://localhost:8089, choose the number of users and the ramp up, and press **Start**.
 
-Headless (no browser), e.g. 1500 users for 90 seconds:
+Headless (no browser), e.g. 600 users for 90 seconds:
 
 ```bash
-locust -f locustfile.py --host http://localhost:3000 --headless -u 1500 -r 50 -t 90s
+locust -f locustfile.py --host http://localhost:3000 --headless -u 600 -r 50 -t 90s
 ```
 
 ## 3. Results: how many users can the app handle?
 
-Measured with `locustfile.py`, 90 seconds per run, all users spawned at 50 users/second.
-Machine: Linux, 2 vCPU, the services and Locust run on the same machine.
+Every test: 90 seconds, 50 new users per second, empty database, one run per setting.
+Machine: a Windows 11 laptop (Intel, 20 logical cores) with Docker Desktop. The app and Locust
+ran on the same laptop. "Before" is the same version of the app without the two database
+changes of section 4. Raw numbers: [`results.json`](results.json).
 
-| Users | Median | 95th percentile | 99th percentile | Max | Requests/s | Failures |
+| Users | Version | Median | 95th percentile | 99th percentile | Requests/s | Failed requests |
 |---|---|---|---|---|---|---|
-| 300 | 5 ms | 32 ms | 49 ms | 142 ms | 143 | 0 % |
-| 600 | 7 ms | 38 ms | 58 ms | 105 ms | 250 | 0 % |
-| 1500 (before the database changes, see section 4) | 100 ms | **600 ms** | **1100 ms** | 3077 ms | 603 | 0 % |
-| 1500 (after the database changes) | 34 ms | **240 ms** | **410 ms** | 674 ms | 640 | 0.002 % (1 request) |
+| 300 | before | 25 ms | 140 ms | 1800 ms | 147 | 0 |
+| 300 | **after** | 10 ms | **76 ms** | 220 ms | 150 | 0 |
+| 600 | before | 230 ms | 860 ms | 5000 ms | 239 | 34 (0.16 %) |
+| 600 | **after** | 20 ms | **230 ms** | 440 ms | 283 | 0 |
+| 1000 | before | 160 ms | 8800 ms | 25000 ms | 257 | 68 (0.29 %) |
+| 1000 | **after** | 430 ms | **830 ms** | 1300 ms | 351 | 2 (0.01 %) |
+| 1500 | before | 400 ms | 10000 ms | 30000 ms | 276 | 956 (3.9 %) |
+| 1500 | **after** | 920 ms | **2800 ms** | 18000 ms | 337 | 140 (0.45 %) |
 
-* Up to **~600 users** the app is fast: 95 % of the requests are answered in less than 40 ms.
-* At **1500 users** (before the database changes of section 4) it became slow: 1 request in 20 took more than 0.6 s,
-  1 in 100 more than 1 s, and the requests per second no longer grew with the users → the
-  server was **saturated**. The slowest calls were the ones that read the questions list
-  (`GET …/questions`, `GET /api/insights/…/top`, `export.csv`) and the writes
-  (`POST …/questions`, `POST …/upvote`, `PATCH …/answered`).
-* No request failed because of an error: Node.js puts the requests in a queue, so under load
-  the app gets **slower** instead of returning errors.
+**Conclusion:** on this laptop the app handles about **600 simultaneous users** with 95 % of the
+responses under 250 ms and no failed request. That is enough for a big lecture hall.
 
-On a Windows laptop with Docker Desktop (Locust on the same laptop) the limit is lower:
-fast up to ~200 users, at 500 users the 99th percentile was already ~4 s.
-
-**Conclusion:** with the changes below the app handles about **1500 simultaneous users with a
-95th percentile under 250 ms** – more than a big lecture hall needs.
+* With 1000 users it still works, but it is noticeably slower. From 1000 to 1500 users the
+  requests per second stop growing: the system is **saturated**.
+* With 1000 and 1500 users Locust itself warned that it was at its CPU limit. So those
+  numbers also contain the slowness of the test tool, not only of the app.
+* Limits of the test: one laptop for everything and one run per setting. On a real server with
+  a real network the numbers will be different.
 
 ## 4. Which changes were necessary?
 
@@ -96,12 +97,13 @@ SQLite database of the Q&A service.
    the **whole** `questions` table (questions of all sessions) every time, so the app became
    slower the more questions existed. With the index it reads only the rows of that session.
 2. **SQLite in WAL mode** (`journal_mode = WAL`, `synchronous = NORMAL`).
-   In the default mode a write blocks the readers and every write waits for a full disk sync.
-   With WAL, reads continue during writes and each write is cheaper.
+   Our service does one database operation at a time: while a question or a vote is being saved,
+   all other requests wait. In the default mode every save waits for the disk several times.
+   In WAL mode a save is only appended to a log file, so it is much shorter and the others wait less.
 
-| At 1500 users | Before | After | |
+| At 600 users | Before | After | |
 |---|---|---|---|
-| Median | 100 ms | 34 ms | 3× faster |
-| 95th percentile | 600 ms | 240 ms | 2.5× faster |
-| 99th percentile | 1100 ms | 410 ms | 2.7× faster |
-| Slowest request | 3077 ms | 674 ms | 4.5× faster |
+| Median | 230 ms | 20 ms | 11× faster |
+| 95th percentile | 860 ms | 230 ms | 3.7× faster |
+| 99th percentile | 5000 ms | 440 ms | 11× faster |
+| Failed requests | 34 | 0 | |

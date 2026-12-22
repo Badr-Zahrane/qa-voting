@@ -1,0 +1,104 @@
+{
+  "machine": "Windows-11-10.0.26300-SP0",
+  "cpu": "Intel64 Family 6 Model 186 Stepping 2, GenuineIntel",
+  "cores": 20,
+  "seconds": "90",
+  "rows": [
+    {
+      "version": "before",
+      "users": 300,
+      "median": "25",
+      "p95": "140",
+      "p99": "1800",
+      "max": 2458,
+      "rps": 147,
+      "requests": 12872,
+      "failures": 0,
+      "locust_cpu_warning": false
+    },
+    {
+      "version": "before",
+      "users": 600,
+      "median": "230",
+      "p95": "860",
+      "p99": "5000",
+      "max": 17741,
+      "rps": 239,
+      "requests": 21300,
+      "failures": 34,
+      "locust_cpu_warning": false
+    },
+    {
+      "version": "before",
+      "users": 1000,
+      "median": "160",
+      "p95": "8800",
+      "p99": "25000",
+      "max": 27760,
+      "rps": 257,
+      "requests": 23071,
+      "failures": 68,
+      "locust_cpu_warning": true
+    },
+    {
+      "version": "before",
+      "users": 1500,
+      "median": "400",
+      "p95": "10000",
+      "p99": "30000",
+      "max": 35627,
+      "rps": 276,
+      "requests": 24823,
+      "failures": 956,
+      "locust_cpu_warning": true
+    },
+    {
+      "version": "after",
+      "users": 300,
+      "median": "10",
+      "p95": "76",
+      "p99": "220",
+      "max": 397,
+      "rps": 150,
+      "requests": 13298,
+      "failures": 0,
+      "locust_cpu_warning": false
+    },
+    {
+      "version": "after",
+      "users": 600,
+      "median": "20",
+      "p95": "230",
+      "p99": "440",
+      "max": 1050,
+      "rps": 283,
+      "requests": 25046,
+      "failures": 0,
+      "locust_cpu_warning": false
+    },
+    {
+      "version": "after",
+      "users": 1000,
+      "median": "430",
+      "p95": "830",
+      "p99": "1300",
+      "max": 6385,
+      "rps": 351,
+      "requests": 31668,
+      "failures": 2,
+      "locust_cpu_warning": true
+    },
+    {
+      "version": "after",
+      "users": 1500,
+      "median": "920",
+      "p95": "2800",
+      "p99": "18000",
+      "max": 58486,
+      "rps": 337,
+      "requests": 30783,
+      "failures": 140,
+      "locust_cpu_warning": true
+    }
+  ]
+}
