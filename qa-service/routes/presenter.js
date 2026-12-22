@@ -4,14 +4,16 @@
 // (header "X-Presenter-Key") that was returned when the session was created.
 const express = require('express');
 const db = require('../db');
+const { presenterFromRequest } = require('../middleware/auth'); // #15
 
 const router = express.Router();
 
 // Returns the session if the key is right, otherwise answers with 404/403 and returns null
+// #15: if the session was created by a logged-in presenter, only that presenter can manage it
 function presenterSession(req, res) {
   const code = req.params.code.trim().toUpperCase();
   const session = db
-    .prepare('SELECT id, code, presenter_key, closed FROM sessions WHERE code = ?')
+    .prepare('SELECT id, code, presenter_key, presenter_id, closed FROM sessions WHERE code = ?')
     .get(code);
 
   if (!session) {
@@ -21,6 +23,19 @@ function presenterSession(req, res) {
   if (!session.presenter_key || req.get('X-Presenter-Key') !== session.presenter_key) {
     res.status(403).json({ error: 'Only the presenter can do this' });
     return null;
+  }
+  // #15: an owned session also needs the login of its owner (a session created
+  // without login has no owner and, as before, only needs the key)
+  if (session.presenter_id !== null) {
+    const presenter = presenterFromRequest(req);
+    if (!presenter) {
+      res.status(401).json({ error: 'Log in as the presenter of this session' });
+      return null;
+    }
+    if (presenter.id !== session.presenter_id) {
+      res.status(403).json({ error: 'This session belongs to another presenter' });
+      return null;
+    }
   }
   return session;
 }

@@ -1,0 +1,20 @@
+/* #13 Join via QR code (Zaighum). Separate file, so the shared style.css does not change. */
+#qr-section summary { cursor: pointer; font-weight: 600; }
+
+.qr-code svg {
+  display: block;
+  width: 220px;
+  max-width: 100%;
+  height: auto;
+  margin: 12px auto;
+  border: 1px solid #ddd;
+  border-radius: 6px;
+}
+
+.qr-link { text-align: center; word-break: break-all; color: #555; font-size: 0.9rem; }
+
+#qr-section label { display: block; margin-top: 8px; font-size: 0.9rem; color: #555; }
+#qr-base { width: 100%; box-sizing: border-box; margin-top: 4px; }
+
+.qr-hint { margin: 8px 0 0; font-size: 0.9rem; }
+.qr-hint.warning { color: #92400e; }

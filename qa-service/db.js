@@ -55,4 +55,22 @@ addColumn('questions', 'author', 'TEXT');      // #14 optional author name (null
 // so the app got slower the more questions existed (in all sessions).
 db.exec('CREATE INDEX IF NOT EXISTS idx_questions_session ON questions(session_id)');
 
+// #15 Presenter login (Zaighum): optional accounts, login tokens and the owner of a session.
+// Passwords are never stored: only a salted scrypt hash. Tokens are stored as SHA-256 hashes.
+db.exec(`
+  CREATE TABLE IF NOT EXISTS presenters (
+    id            INTEGER PRIMARY KEY AUTOINCREMENT,
+    username      TEXT NOT NULL UNIQUE COLLATE NOCASE,
+    password_hash TEXT NOT NULL,
+    created_at    TEXT DEFAULT CURRENT_TIMESTAMP
+  );
+
+  CREATE TABLE IF NOT EXISTS presenter_tokens (
+    token_hash   TEXT PRIMARY KEY,
+    presenter_id INTEGER NOT NULL REFERENCES presenters(id),
+    created_at   TEXT DEFAULT CURRENT_TIMESTAMP
+  );
+`);
+addColumn('sessions', 'presenter_id', 'INTEGER'); // who created the session (null = nobody was logged in)
+
 module.exports = db;

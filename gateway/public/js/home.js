@@ -100,7 +100,7 @@ async function loadSessionHistory() {
 
 // #1 Create session: ask the server for a new session and show its code
 document.getElementById('create-btn').addEventListener('click', async () => {
-  const res = await fetch('/api/sessions', { method: 'POST' });
+  const res = await fetch('/api/sessions', { method: 'POST', headers: authHeaders() }); // #15: with the token if logged in
   const session = await res.json();
 
   document.getElementById('new-code').textContent = session.code;

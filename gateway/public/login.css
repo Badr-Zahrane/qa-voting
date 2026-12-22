@@ -1,0 +1,11 @@
+/* #15 Presenter login (Zaighum). Separate file, so the shared style.css does not change. */
+.login-form { display: flex; flex-direction: column; gap: 6px; }
+.login-form label { font-size: 0.9rem; color: #555; margin-top: 6px; }
+.login-form input { width: 100%; box-sizing: border-box; padding: 8px; font-size: 1rem; border: 1px solid #ccc; border-radius: 6px; }
+.login-actions { display: flex; gap: 8px; margin-top: 12px; }
+
+.secondary-btn { background: #fff; color: #2563eb; border: 1px solid #2563eb; }
+.secondary-btn:hover { background: #eff6ff; }
+
+.link-btn { background: none; color: #2563eb; padding: 0; text-decoration: underline; font-size: inherit; }
+.link-btn:hover { background: none; color: #1d4ed8; }

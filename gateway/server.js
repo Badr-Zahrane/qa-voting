@@ -18,10 +18,11 @@ const ROUTES = [
   { prefix: '/api/insights', service: 'insights' }, // #17 Top questions chart
   { prefix: '/api/sessions', service: 'qa' },       // sessions, questions, presenter, AI analysis
   { prefix: '/api/questions', service: 'qa' },      // votes
+  { prefix: '/api/presenters', service: 'qa' },     // #15 presenter login
 ];
 
 // Headers the browser may send to the services
-const FORWARDED_HEADERS = ['content-type', 'x-presenter-key', 'x-voter-id'];
+const FORWARDED_HEADERS = ['content-type', 'x-presenter-key', 'x-voter-id', 'authorization'];
 
 app.use(express.static(path.join(__dirname, 'public')));
 app.get('/health', (req, res) => res.json({ status: 'ok' }));

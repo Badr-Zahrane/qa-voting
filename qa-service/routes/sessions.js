@@ -3,6 +3,7 @@
 const express = require('express');
 const crypto = require('crypto');
 const db = require('../db');
+const { presenterFromRequest } = require('../middleware/auth'); // #15
 
 const router = express.Router();
 
@@ -25,9 +26,10 @@ router.post('/', (req, res) => {
   } while (db.prepare('SELECT id FROM sessions WHERE code = ?').get(code)); // codes must be unique
 
   const presenterKey = crypto.randomBytes(12).toString('hex');
+  const presenter = presenterFromRequest(req); // #15: null if nobody is logged in (it still works)
   const result = db
-    .prepare('INSERT INTO sessions (code, presenter_key) VALUES (?, ?)')
-    .run(code, presenterKey);
+    .prepare('INSERT INTO sessions (code, presenter_key, presenter_id) VALUES (?, ?, ?)')
+    .run(code, presenterKey, presenter ? presenter.id : null);
   res.status(201).json({ id: result.lastInsertRowid, code, presenterKey });
 });
 
